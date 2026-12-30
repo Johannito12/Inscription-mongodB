@@ -8,15 +8,14 @@ const bcrypt = require('bcrypt')
 
 
 const app = express()
-const port = process.env.PORT || 5500
+const port = process.env.PORT || 3000
 
 // Middleware
-// ⚠️ Retirer express.static pour éviter le conflit avec la route GET /
+// Retirer express.static pour éviter le conflit avec la route GET /
 app.use(express.urlencoded({ extended: true }))
 app.use(express.static(path.join(__dirname, 'public'))) // styles, images, etc.
 //connection a Atlas
 mongoose.connect(process.env.MONGO_URI)
-console.log(process.env.MONGO_URI)
 const db = mongoose.connection
 db.once('open', () => console.log("Connecté à la base de données"))
 
@@ -29,12 +28,12 @@ const userSchema = new mongoose.Schema({
 
 const User = mongoose.model('User', userSchema)
 
-// Route GET → sert le formulaire
+// Route GET sert le formulaire
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'Logine.html'))
 })
 
-// Route POST → reçoit les données du formulaire
+// Route POST  reçoit les données du formulaire
 app.post('/post', async (req, res) => {
     try {
         const { First_name, Last_name, Email, Password } = req.body
