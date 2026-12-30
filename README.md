@@ -1,6 +1,6 @@
 # Formulaire avec MongoDB Atlas
 
-Application déployée sur Vercel : https://inscription-mongod-b.vercel.app/
+Application déployée sur Vercel : https://inscription-mongodb.vercel.app/
 
 ## Configuration
 
