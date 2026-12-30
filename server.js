@@ -9,15 +9,12 @@ const bcrypt = require('bcrypt')
 
 const app = express()
 const port = process.env.PORT || 3000
+let connectionPromise
 
 // Middleware
 // Retirer express.static pour éviter le conflit avec la route GET /
 app.use(express.urlencoded({ extended: true }))
 app.use(express.static(path.join(__dirname, 'public'))) // styles, images, etc.
-//connection a Atlas
-mongoose.connect(process.env.MONGO_URI)
-const db = mongoose.connection
-db.once('open', () => console.log("Connecté à la base de données"))
 
 const userSchema = new mongoose.Schema({
     First_name: String,
@@ -28,6 +25,36 @@ const userSchema = new mongoose.Schema({
 
 const User = mongoose.model('User', userSchema)
 
+async function connectToDatabase() {
+    if (mongoose.connection.readyState === 1) {
+        return
+    }
+
+    if (!process.env.MONGO_URI) {
+        throw new Error('La variable d’environnement MONGO_URI est manquante.')
+    }
+
+    if (!connectionPromise) {
+        connectionPromise = mongoose.connect(process.env.MONGO_URI).catch((err) => {
+            connectionPromise = undefined
+            throw err
+        })
+    }
+
+    await connectionPromise
+}
+
+mongoose.connection.on('disconnected', () => {
+    connectionPromise = undefined
+})
+
+function logMongoConnectionError(err) {
+    if (err.syscall === 'querySrv') {
+        console.error("Le DNS refuse la requête SRV MongoDB. Vérifiez le résolveur DNS ou essayez un autre réseau.")
+    }
+    console.error("Impossible de se connecter à MongoDB.", err)
+}
+
 // Route GET sert le formulaire
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'Logine.html'))
@@ -35,6 +62,13 @@ app.get('/', (req, res) => {
 
 // Route POST  reçoit les données du formulaire
 app.post('/post', async (req, res) => {
+    try {
+        await connectToDatabase()
+    } catch (err) {
+        logMongoConnectionError(err)
+        return res.status(503).send("Base de données temporairement indisponible.")
+    }
+
     try {
         const { First_name, Last_name, Email, Password } = req.body
 
@@ -51,4 +85,17 @@ app.post('/post', async (req, res) => {
     }
 })
 
-app.listen(port, () => console.log(`Serveur lancé sur http://localhost:${port}`))
+async function start() {
+    await connectToDatabase()
+    console.log("Connecté à la base de données")
+    app.listen(port, () => console.log(`Serveur lancé sur http://localhost:${port}`))
+}
+
+if (require.main === module) {
+    start().catch((err) => {
+        logMongoConnectionError(err)
+        process.exit(1)
+    })
+}
+
+module.exports = app

@@ -4,7 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js && node --check api/index.js"
   },
   "keywords": [],
   "author": "",
@@ -19,5 +20,8 @@
     "mongoose": "^9.5.0",
     "nodemon": "^3.1.14",
     "path": "^0.12.7"
+  },
+  "devDependencies": {
+    "vercel": "^69.11.1"
   }
 }
